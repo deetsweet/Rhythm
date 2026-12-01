@@ -117,6 +117,9 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
 .dlg.show{display:grid}
 .dlg>div{background:var(--grain),var(--color-card);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:var(--space-lg);max-width:380px}
 .dlg p{margin-bottom:var(--space-lg)}
+.dlg textarea{width:100%;font:500 .85rem/1.4 var(--font-body);color:var(--color-ink);background:var(--color-paper);border:1px solid var(--color-muted);border-radius:var(--radius-input,14px);padding:var(--space-sm);margin-bottom:var(--space-sm);resize:vertical}
+.dlg textarea:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.dlg #bkMsg{margin-bottom:var(--space-md);min-height:1.4em}
 .dlg .acts{display:flex;gap:var(--space-sm);flex-wrap:wrap;justify-content:flex-end}
 
 
@@ -209,6 +212,8 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
 [data-look=kiln] .dlg>div{background:var(--color-paper-2);box-shadow:inset 0 0 0 1px var(--color-rule)}
 [data-look=kiln] .looks .chip{box-shadow:inset 0 0 0 1px var(--color-rule)}
 [data-look=kiln] .looks .chip.on{background:var(--color-ink);color:var(--color-paper)}
+.tools{display:flex;gap:var(--space-lg);flex-wrap:wrap}
+.tools .link{padding:0;color:var(--color-muted)}
 .looks{display:flex;gap:var(--space-xs);align-items:center;flex-wrap:wrap;margin-top:var(--space-md)}
 .looks .chip{border-color:var(--color-rule);color:var(--color-ink);background:transparent}
 .looks .chip.on{background:var(--color-ink);color:var(--color-paper);border-color:var(--color-ink)}
@@ -241,8 +246,9 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
       <div id="queue"></div>
     </section>
 
-    <p class="fine">Tap a dot to fix a missed tick from the last fortnight. Saved in this browser on this phone only.<span id="noStore"></span><br>
-    <button class="link" id="resetBtn">Reset everything</button></p>
+    <p class="fine">Tap a dot to fix a missed tick from the last fortnight. Saved on this phone only. Back up now and then so a new phone can pick up where you left off.<span id="noStore"></span> 
+    <span id="bkNote"></span></p>
+    <div class="tools"><button class="link" id="backupBtn">Back up</button><button class="link" id="restoreBtn">Restore</button><button class="link" id="resetBtn">Reset everything</button></div>
     <div class="looks" role="group" aria-label="Look"><span class="cue">Look</span><button class="chip" data-look="hum">Paper</button><button class="chip" data-look="atelier">Linen</button><button class="chip" data-look="kiln">Ember</button></div>
   </main>
 </div>
@@ -254,6 +260,7 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
   <div class="acts"><button class="btn" id="musicOv">Music off</button><button class="btn" id="endStill">End early</button></div>
 </div>
 
+<div class="dlg" id="bk" role="dialog" aria-labelledby="bkTitle"><div><p id="bkTitle"></p><textarea id="bkText" rows="6" spellcheck="false"></textarea><p id="bkMsg" class="cue"></p><div class="acts"><button class="btn" id="bkClose">Close</button><button class="btn btn--primary" id="bkGo">Restore</button></div></div></div>
 <div class="dlg" id="dlg"><div><p id="dlgText"></p><div class="acts"><button class="btn" id="dlgNo">Cancel</button><button class="btn btn--primary" id="dlgYes">Yes</button></div></div></div>
 
 <script>
@@ -334,6 +341,7 @@ function render(){const now=new Date(),hr=now.getHours();
  $('chips').innerHTML=[5,10,15,20].map(m=>`<button class="chip${S.mins===m?' on':''}" data-min="${m}" aria-pressed="${S.mins===m}">${m} min</button>`).join('');
  const mOn=S.music!==false;$('musicChip').textContent=mOn?'Music on':'Music off';$('musicChip').classList.toggle('on',mOn);$('musicChip').setAttribute('aria-pressed',mOn);
  document.documentElement.dataset.look=S.look||'hum';document.querySelectorAll('.looks .chip').forEach(b=>{const on=b.dataset.look===(S.look||'hum');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ $('bkNote').textContent=S.lastBackup?'Last backed up '+parse(S.lastBackup).toLocaleDateString('en-AU',{day:'numeric',month:'long'})+'.':'Not backed up yet.';
  $('noStore').textContent=storeOk?'':' Saving is blocked here, so ticks will reset. Open the page in Safari instead.'}
 
 function tear(el,seed){let s=seed;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
@@ -341,6 +349,17 @@ function tear(el,seed){let s=seed;const r=()=>{s=(s*9301+49297)%233280;return s/
  el.style.clipPath=`polygon(${top.concat(bot).join(',')})`;el.style.borderRadius='0'}
 tear($('stillPaper'),41);
 
+
+function openBk(mode){const restore=mode==='restore';$('bkTitle').textContent=restore?'Paste your backup below, then tap Restore. This replaces what is on this phone.':'Your backup is below. Paste it into a note in Notes and keep it.';
+ $('bkText').value=restore?'':JSON.stringify({rhythm:1,saved:today(),data:S});$('bkText').readOnly=!restore;$('bkGo').hidden=!restore;$('bkMsg').textContent='';$('bk').classList.add('show');
+ if(restore)$('bkText').focus();else $('bkText').select()}
+$('backupBtn').onclick=async()=>{S.lastBackup=today();save();openBk('backup');render();
+ try{await navigator.clipboard.writeText($('bkText').value);$('bkMsg').textContent='Copied. Open Notes and paste it into a new note.'}catch(e){$('bkMsg').textContent='Select all the text and copy it, then paste it into Notes.'}};
+$('restoreBtn').onclick=()=>openBk('restore');
+$('bkClose').onclick=()=>$('bk').classList.remove('show');
+$('bkGo').onclick=()=>{let o;try{o=JSON.parse($('bkText').value.trim())}catch(e){o=null}
+ const d=o&&o.data;if(!d||typeof d!=='object'||!d.active||!d.log){$('bkMsg').textContent='That doesn’t look like a Rhythm backup. Check you copied all of it.';return}
+ S=Object.assign({snooze:'',mins:10},d);S.deskAdded=1;save();render();$('bk').classList.remove('show')};
 let dlgYes=null;
 function ask(text,yes){$('dlgText').textContent=text;dlgYes=yes;$('dlg').classList.add('show');$('dlgYes').focus()}
 $('dlgNo').onclick=()=>$('dlg').classList.remove('show');
