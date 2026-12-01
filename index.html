@@ -82,7 +82,7 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
 
 .sheet{position:relative;margin:var(--space-xl) calc(-1*var(--space-xs)) 0;filter:var(--shadow-paper)}
 .sheet>.paper{background:var(--grain),var(--fibre),var(--color-ink);color:var(--color-paper);padding:var(--space-xl) var(--space-lg) var(--space-xl);border-radius:6px}
-.sheet h2{font-size:clamp(1.7rem,6vw,2.1rem);max-width:none}
+.sheet h2{font-size:clamp(1.7rem,6vw,2.1rem);max-width:none;margin-bottom:var(--space-lg)}
 .sheet p{color:color-mix(in oklab,var(--color-paper) 78%,transparent);margin:var(--space-xs) 0 var(--space-lg)}
 .chips{display:flex;gap:var(--space-xs);flex-wrap:wrap;margin-bottom:var(--space-lg)}
 .chip{min-height:44px;min-width:64px;white-space:nowrap;padding:0 var(--space-sm);flex:none;border-radius:var(--radius-pill);border:1.5px solid color-mix(in oklab,var(--color-paper) 35%,transparent);background:transparent;color:var(--color-paper);font-weight:600;font-size:.94rem;transition:background-color var(--dur-micro) var(--ease-snap),color var(--dur-micro) var(--ease-snap)}
@@ -224,7 +224,7 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
 <div class="app">
   <header class="head">
     <h1 id="greet">Good morning, Dan</h1>
-    <p><span id="date"></span>. <mark id="lead">Two things today.</mark> That’s enough.</p>
+    <p><span id="date"></span></p>
   </header>
 
   <main>
@@ -234,10 +234,8 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
     <section class="sheet" aria-labelledby="stillTitle">
       <div class="paper" id="stillPaper">
         <h2 id="stillTitle">Be still</h2>
-        <p>A quiet screen, one verse, your music if you want it, and a soft chime when the time is up.</p>
         <div class="chips" id="chips"></div>
         <div class="chips" id="tracks" role="group" aria-label="Music"></div>
-        <p class="music">Your own recordings. Turn the silent switch off to hear them.</p>
         <button class="btn btn--primary" id="startStill">Start the timer</button>
       </div>
     </section>
@@ -247,8 +245,7 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
       <div id="queue"></div>
     </section>
 
-    <p class="fine">Tap a dot to fix a missed tick from the last fortnight. Saved on this phone only. Back up now and then so a new phone can pick up where you left off.<span id="noStore"></span> 
-    <span id="bkNote"></span></p>
+    <p class="fine"><span id="bkNote"></span><span id="noStore"></span></p>
     <div class="tools"><button class="link" id="backupBtn">Back up</button><button class="link" id="restoreBtn">Restore</button><button class="link" id="resetBtn">Reset everything</button></div>
     <div class="looks" role="group" aria-label="Look"><span class="cue">Look</span><button class="chip" data-look="hum">Paper</button><button class="chip" data-look="atelier">Linen</button><button class="chip" data-look="kiln">Ember</button></div>
   </main>
@@ -267,10 +264,10 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
 <script>
 {
 const HABITS=[
- {id:'cpap',name:'CPAP on all night',cue:'Mask beside the pillow. Tick it when you wake.',type:'daily'},
- {id:'pray',name:'10 minutes with God',cue:'Before any app except Messages and Calendar.',type:'daily'},
- {id:'desk',name:'Phone on the desk',cue:'It lives on the desk, not in your pocket or your hand.',type:'daily'},
- {id:'eat',name:'Planned evening snack',cue:'Protein ready before your meds wear off. No grazing after.',type:'daily'},
+ {id:'cpap',name:'CPAP',cue:'Mask beside the pillow. Tick it when you wake.',type:'daily'},
+ {id:'pray',name:'Time with God',cue:'Before any app except Messages and Calendar.',type:'daily'},
+ {id:'desk',name:'Phone away',cue:'It lives on the desk, not in your pocket or your hand.',type:'daily'},
+ {id:'eat',name:'Evening snack',cue:'Protein ready before your meds wear off. No grazing after.',type:'daily'},
  {id:'gym',name:'Gym',cue:'Two booked sessions a week.',type:'weekly',target:2},
  {id:'run',name:'Run',cue:'Start with two easy runs a week.',type:'weekly',target:2}
 ];
@@ -314,37 +311,36 @@ function dailyCard(h){const t=today(),start=S.active[h.id];let dots='',hit=0,spa
   if(!pre){span++;if(on)hit++}
   dots+=`<button class="dot${on?' on':''}${i===0?' today':''}${pre?' pre':''}" data-d="${d}" data-h="${h.id}" aria-label="${d}${on?', done':''}"><i></i></button>`}
  const y=ds(addDays(new Date(),-1));const missed=start<y&&!done(y,h.id)&&!done(t,h.id);
- const statTxt=span<14?`<strong>${hit} of ${span}</strong> day${span>1?'s':''} since you started`:`<strong>${hit} of the last 14</strong> days`;
+ const statTxt=`<strong>${hit} of ${span}</strong> days`;
  return `<article class="card"><div class="row"><button class="tick${done(t,h.id)?' on':''}" data-d="${t}" data-h="${h.id}" aria-pressed="${done(t,h.id)}" aria-label="${h.name}, today">${tickSvg}</button>
- <div><div class="name">${h.name}</div><div class="cue">${h.cue}</div></div></div>
+ <div class="name">${h.name}</div></div>
  <div class="dots">${dots}</div>
- ${missed?'<p class="nudge"><mark>Missed yesterday. Never miss twice.</mark> Today counts.</p>':''}
- <div class="stat"><span>${statTxt}</span>${h.id==='pray'?'<button class="link" data-act="still">Open Be still</button>':''}</div></article>`}
+ ${missed?'<p class="nudge"><mark>Never miss twice.</mark></p>':''}
+ <div class="stat"><span>${statTxt}</span>${h.id==='pray'?'<button class="link" data-act="still">Be still</button>':''}</div></article>`}
 
 function weeklyCard(h){const ws=weekStart(new Date()),t=today(),n=weekCount(h.id,ws);const names=['M','T','W','T','F','S','S'];
  let bars='';for(let i=0;i<7;i++){const d=ds(addDays(ws,i));bars+=`<span class="${done(d,h.id)?'on':''}"><i></i>${names[i]}</span>`}
  const left=Math.max(0,h.target-n);
  return `<article class="card"><div class="row"><button class="tick${done(t,h.id)?' on':''}" data-d="${t}" data-h="${h.id}" aria-pressed="${done(t,h.id)}" aria-label="${h.name}, today">${tickSvg}</button>
- <div><div class="name">${h.name}</div><div class="cue">${h.cue}</div></div></div>
- <div class="wk">${bars}</div><div class="stat"><span><strong>${n} of ${h.target}</strong> this week</span><span>${left?left+' to go':'Week done'}</span></div></article>`}
+ <div class="name">${h.name}</div></div>
+ <div class="wk">${bars}</div><div class="stat"><span><strong>${n} of ${h.target}</strong> this week</span></div></article>`}
 
 function render(){const now=new Date(),hr=now.getHours();
  $('date').textContent=now.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
  $('greet').textContent=(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+', Dan';
  const act=activeList();
- $('lead').textContent=(WORDS[act.length]||act.length)+(act.length===1?' thing today.':' things today.');
  $('today').innerHTML=act.map(h=>h.type==='daily'?dailyCard(h):weeklyCard(h)).join('');
  const q=queueList(),next=q[0];
  if(next&&act.length&&act.every(isReady)&&S.snooze<=today()){
-  $('readyBox').innerHTML=`<article class="card ready"><div class="name">You're ready for the next one</div><div class="cue">Everything you're working on has held at about 80% for three weeks. Add ${next.name.toLowerCase()}?</div><div class="acts"><button class="btn btn--primary" data-start="${next.id}">Add it</button><button class="btn" data-act="snooze">Not yet</button></div></article>`}
+  $('readyBox').innerHTML=`<article class="card ready"><div class="name">Ready for ${next.name.toLowerCase()}?</div><div class="acts"><button class="btn btn--primary" data-start="${next.id}">Add it</button><button class="btn" data-act="snooze">Not yet</button></div></article>`}
  else $('readyBox').innerHTML='';
- $('queue').innerHTML=q.length?q.map((h,i)=>`<div class="q"><span class="n">${i+1}</span><div class="t"><b>${h.name}</b>${h.cue}</div><button class="link" data-early="${h.id}">Start early</button></div>`).join(''):'<p class="cue">Everything is in play. Keep it steady.</p>';
+ $('queue').innerHTML=q.length?q.map((h,i)=>`<div class="q"><span class="n">${i+1}</span><div class="t"><b>${h.name}</b></div><button class="link" data-early="${h.id}">Start</button></div>`).join(''):'';
  $('chips').innerHTML=[5,10,15,20].map(m=>`<button class="chip${S.mins===m?' on':''}" data-min="${m}" aria-pressed="${S.mins===m}">${m} min</button>`).join('');
  if(S.track===undefined)S.track=S.music===false?'':'reflections';
  $('tracks').innerHTML=[{id:'',name:'No music'}].concat(TRACKS).map(t=>`<button class="chip${S.track===t.id?' on':''}" data-track="${t.id}" aria-pressed="${S.track===t.id}">${t.name}</button>`).join('');
  document.documentElement.dataset.look=S.look||'hum';document.querySelectorAll('.looks .chip').forEach(b=>{const on=b.dataset.look===(S.look||'hum');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
- $('bkNote').textContent=S.lastBackup?'Last backed up '+parse(S.lastBackup).toLocaleDateString('en-AU',{day:'numeric',month:'long'})+'.':'Not backed up yet.';
- $('noStore').textContent=storeOk?'':' Saving is blocked here, so ticks will reset. Open the page in Safari instead.'}
+ $('bkNote').textContent=S.lastBackup?'Last backed up '+parse(S.lastBackup).toLocaleDateString('en-AU',{day:'numeric',month:'long'})+'.':'';
+ $('noStore').textContent=storeOk?'':' Saving is blocked here.'}
 
 function tear(el,seed){let s=seed;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
  const top=[],bot=[];for(let x=0;x<=100;x+=2.5){top.push(`${x}% ${(r()*7).toFixed(1)}px`);bot.unshift(`${x}% calc(100% - ${(r()*8).toFixed(1)}px)`)}
@@ -375,7 +371,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.start){S.active[b.dataset.start]=today();save();render();return}
  if(b.dataset.act==='snooze'){S.snooze=ds(addDays(new Date(),7));save();render();return}
  if(b.dataset.act==='still'){startStill();return}
- if(b.dataset.early){const h=H(b.dataset.early);ask(`Start "${h.name}" now? Habits stick best one or two at a time, once the current ones feel easy.`,()=>{S.active[h.id]=today();save();render()});return}});
+ if(b.dataset.early){const h=H(b.dataset.early);ask(`Start ${h.name.toLowerCase()} now?`,()=>{S.active[h.id]=today();save();render()});return}});
 $('resetBtn').onclick=()=>ask('Clear every tick and start again from today?',()=>{try{localStorage.removeItem(KEY)}catch(e){}S=null;load();save();render()});
 
 let timer=null,endAt=0,total=0,actx=null,wake=null;
