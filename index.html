@@ -111,7 +111,7 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
 .ov .btn{background:transparent;color:var(--color-paper);box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--color-paper) 40%,transparent)}
 .ov .btn:focus-visible{outline-color:var(--color-accent)}
 .ov .acts{display:flex;gap:var(--space-sm);flex-wrap:wrap;justify-content:center}
-.music{display:flex;align-items:center;gap:var(--space-sm);margin:calc(-1*var(--space-sm)) 0 var(--space-lg);color:color-mix(in oklab,var(--color-paper) 78%,transparent);font-size:.94rem}
+.music{margin:calc(-1*var(--space-sm)) 0 var(--space-lg);color:color-mix(in oklab,var(--color-paper) 78%,transparent);font-size:.94rem}
 
 .dlg{position:fixed;inset:0;z-index:var(--z-modal);background:color-mix(in oklab,var(--color-ink) 45%,transparent);display:none;place-items:center;padding:var(--space-lg)}
 .dlg.show{display:grid}
@@ -234,9 +234,10 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
     <section class="sheet" aria-labelledby="stillTitle">
       <div class="paper" id="stillPaper">
         <h2 id="stillTitle">Be still</h2>
-        <p>A quiet screen, one verse, gentle music if you want it, and a soft chime when the time is up.</p>
+        <p>A quiet screen, one verse, your music if you want it, and a soft chime when the time is up.</p>
         <div class="chips" id="chips"></div>
-        <div class="music"><button class="chip" id="musicChip" aria-pressed="true">Music on</button><span>Turn your silent switch off to hear it.</span></div>
+        <div class="chips" id="tracks" role="group" aria-label="Music"></div>
+        <p class="music">Your own recordings. Turn the silent switch off to hear them.</p>
         <button class="btn btn--primary" id="startStill">Start the timer</button>
       </div>
     </section>
@@ -339,7 +340,8 @@ function render(){const now=new Date(),hr=now.getHours();
  else $('readyBox').innerHTML='';
  $('queue').innerHTML=q.length?q.map((h,i)=>`<div class="q"><span class="n">${i+1}</span><div class="t"><b>${h.name}</b>${h.cue}</div><button class="link" data-early="${h.id}">Start early</button></div>`).join(''):'<p class="cue">Everything is in play. Keep it steady.</p>';
  $('chips').innerHTML=[5,10,15,20].map(m=>`<button class="chip${S.mins===m?' on':''}" data-min="${m}" aria-pressed="${S.mins===m}">${m} min</button>`).join('');
- const mOn=S.music!==false;$('musicChip').textContent=mOn?'Music on':'Music off';$('musicChip').classList.toggle('on',mOn);$('musicChip').setAttribute('aria-pressed',mOn);
+ if(S.track===undefined)S.track=S.music===false?'':'reflections';
+ $('tracks').innerHTML=[{id:'',name:'No music'}].concat(TRACKS).map(t=>`<button class="chip${S.track===t.id?' on':''}" data-track="${t.id}" aria-pressed="${S.track===t.id}">${t.name}</button>`).join('');
  document.documentElement.dataset.look=S.look||'hum';document.querySelectorAll('.looks .chip').forEach(b=>{const on=b.dataset.look===(S.look||'hum');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  $('bkNote').textContent=S.lastBackup?'Last backed up '+parse(S.lastBackup).toLocaleDateString('en-AU',{day:'numeric',month:'long'})+'.':'Not backed up yet.';
  $('noStore').textContent=storeOk?'':' Saving is blocked here, so ticks will reset. Open the page in Safari instead.'}
@@ -368,6 +370,7 @@ $('dlgYes').onclick=()=>{$('dlg').classList.remove('show');if(dlgYes)dlgYes()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.h&&b.dataset.d){toggle(b.dataset.d,b.dataset.h);return}
  if(b.dataset.look){S.look=b.dataset.look;save();render();return}
+ if(b.dataset.track!==undefined){S.track=b.dataset.track;save();render();return}
  if(b.dataset.min){S.mins=+b.dataset.min;save();render();return}
  if(b.dataset.start){S.active[b.dataset.start]=today();save();render();return}
  if(b.dataset.act==='snooze'){S.snooze=ds(addDays(new Date(),7));save();render();return}
@@ -377,48 +380,34 @@ $('resetBtn').onclick=()=>ask('Clear every tick and start again from today?',()=
 
 let timer=null,endAt=0,total=0,actx=null,wake=null;
 let mus=null;
-const hz=m=>440*Math.pow(2,(m-69)/12);
-const CHORDS=[[38,45,52,54,57],[35,42,49,50,54],[31,38,45,49,54],[33,40,45,50,52]];
-const BELLS=[62,64,66,69,71,74];
-function startMusic(){if(!actx||mus)return;const c=actx,t0=c.currentTime;
- const comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;comp.connect(c.destination);
- const master=c.createGain();master.gain.setValueAtTime(0,t0);master.gain.linearRampToValueAtTime(.9,t0+10);master.connect(comp);
- const len=Math.floor(c.sampleRate*7),buf=c.createBuffer(2,len,c.sampleRate);
- for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}
- const conv=c.createConvolver();conv.buffer=buf;const wet=c.createGain();wet.gain.value=.85;const dry=c.createGain();dry.gain.value=.3;
- const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;lp.Q.value=.5;
- const lfo=c.createOscillator(),lfoAmt=c.createGain();lfo.frequency.value=.035;lfoAmt.gain.value=220;lfo.connect(lfoAmt).connect(lp.frequency);lfo.start();
- lp.connect(dry).connect(master);lp.connect(conv);conv.connect(wet).connect(master);
- const drone=c.createOscillator(),dg=c.createGain();drone.type='sine';drone.frequency.value=hz(26);dg.gain.value=.11;drone.connect(dg).connect(lp);drone.start();
- const d2=c.createOscillator(),d2g=c.createGain();d2.type='triangle';d2.frequency.value=hz(38);d2.detune.value=3;d2g.gain.value=.04;d2.connect(d2g).connect(lp);d2.start();
- const nlen=c.sampleRate*4,nb=c.createBuffer(1,nlen,c.sampleRate),nd=nb.getChannelData(0);let last=0;for(let i=0;i<nlen;i++){last=(last+.02*(Math.random()*2-1))/1.02;nd[i]=last*3.5}
- const noise=c.createBufferSource();noise.buffer=nb;noise.loop=true;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=320;nf.Q.value=.6;const ng=c.createGain();ng.gain.value=.06;noise.connect(nf).connect(ng).connect(conv);noise.start();
- mus={master,timers:[],ci:0,srcs:[lfo,drone,d2,noise]};
- const chord=()=>{if(!mus)return;const n=c.currentTime,notes=CHORDS[mus.ci++%CHORDS.length];
-  notes.forEach((m,i)=>{const pan=c.createStereoPanner?c.createStereoPanner():null;if(pan)pan.pan.value=(i%2?1:-1)*(.15+Math.random()*.3);
-   const vg=c.createGain(),pk=i===0?.045:.024;vg.gain.setValueAtTime(0,n);vg.gain.linearRampToValueAtTime(pk,n+6);vg.gain.setValueAtTime(pk,n+11);vg.gain.linearRampToValueAtTime(0,n+19);
-   if(pan)vg.connect(pan).connect(lp);else vg.connect(lp);
-   [-7,0,7].forEach(cents=>{const o=c.createOscillator();o.type=i===0?'triangle':'sawtooth';o.frequency.value=hz(m);o.detune.value=cents+(Math.random()*4-2);o.connect(vg);o.start(n);o.stop(n+19.5)})});
-  mus.timers.push(setTimeout(chord,13000))};
- const bell=()=>{if(!mus)return;const n=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=hz(BELLS[Math.floor(Math.random()*BELLS.length)]);
-  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.014,n+.08);g.gain.exponentialRampToValueAtTime(.0005,n+7);o.connect(g).connect(conv);o.start(n);o.stop(n+6.2);
-  mus.timers.push(setTimeout(bell,11000+Math.random()*9000))};
- chord();mus.timers.push(setTimeout(bell,15000));
- $('musicOv').textContent='Music off'}
-function stopMusic(fade){if(!mus)return;const m=mus;mus=null;m.timers.forEach(clearTimeout);
- try{const n=actx.currentTime;m.master.gain.cancelScheduledValues(n);m.master.gain.setValueAtTime(m.master.gain.value,n);m.master.gain.linearRampToValueAtTime(0,n+fade)}catch(e){}
- setTimeout(()=>{m.srcs.forEach(x=>{try{x.stop()}catch(e){}});try{m.master.disconnect()}catch(e){}},fade*1000+500);$('musicOv').textContent='Music on'}
-$('musicChip').onclick=()=>{S.music=S.music===false;save();render()};
-$('musicOv').onclick=()=>{if(mus)stopMusic(1.5);else startMusic()};
+const TRACKS=[{id:'reflections',name:'Reflections'},{id:'deepthink',name:'Deepthink'},{id:'strings',name:'Strings'},{id:'piano',name:'Piano'}];
+const XF=8;
+function startMusic(){const t=TRACKS.find(x=>x.id===S.track);if(!actx||mus||!t)return;const c=actx;
+ const master=c.createGain();master.gain.setValueAtTime(0,c.currentTime);master.gain.linearRampToValueAtTime(1,c.currentTime+6);master.connect(c.destination);
+ const mk=()=>{const el=new Audio('audio/'+t.id+'.mp3');el.preload='auto';el.playsInline=true;const g=c.createGain();g.gain.value=0;
+  try{c.createMediaElementSource(el).connect(g).connect(master)}catch(e){}return {el,g,handed:false}};
+ const pl=[mk(),mk()];let cur=0;
+ const fade=(p,to,secs)=>{const n=c.currentTime;p.g.gain.cancelScheduledValues(n);p.g.gain.setValueAtTime(p.g.gain.value,n);p.g.gain.linearRampToValueAtTime(to,n+secs)};
+ const play=(p,secs)=>{p.handed=false;try{p.el.currentTime=0}catch(e){}fade(p,1,secs);p.el.play().catch(()=>{})};
+ play(pl[0],.05);
+ pl[1].el.play().then(()=>{if(mus&&cur===0)pl[1].el.pause()}).catch(()=>{});
+ const iv=setInterval(()=>{const p=pl[cur],d=p.el.duration;if(!d||p.handed)return;
+  if(p.el.currentTime>d-XF){p.handed=true;fade(p,0,XF);setTimeout(()=>p.el.pause(),XF*1000+200);cur=1-cur;play(pl[cur],XF)}},400);
+ mus={master,pl,iv};$('musicOv').textContent='Music off'}
+function stopMusic(f){if(!mus)return;const m=mus;mus=null;clearInterval(m.iv);
+ try{const n=actx.currentTime;m.master.gain.cancelScheduledValues(n);m.master.gain.setValueAtTime(m.master.gain.value,n);m.master.gain.linearRampToValueAtTime(0,n+f)}catch(e){}
+ setTimeout(()=>{m.pl.forEach(p=>{try{p.el.pause();p.el.removeAttribute('src');p.el.load()}catch(e){}});try{m.master.disconnect()}catch(e){}},f*1000+300);
+ $('musicOv').textContent='Music on'}
+$('musicOv').onclick=()=>{if(mus)stopMusic(1.5);else{if(!S.track)S.track='reflections';startMusic()}};
 
 function chime(){if(!actx)return;try{[523.25,659.25,783.99].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;const t0=actx.currentTime+i*.35;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.25,t0+.05);g.gain.exponentialRampToValueAtTime(.001,t0+3);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+3.2)})}catch(e){}}
 function tick(){const left=Math.max(0,endAt-Date.now());const s=Math.ceil(left/1000);
  $('tm').textContent=Math.floor(s/60)+':'+pad(s%60);$('arc').setAttribute('stroke-dashoffset',(339.3*(1-left/total)).toFixed(1));
- if(left<=0){clearInterval(timer);timer=null;stopMusic(4);chime();$('tm').textContent='Amen';$('endStill').textContent='Done';
+ if(left<=0){clearInterval(timer);timer=null;const hadMusic=!!mus;stopMusic(4);setTimeout(chime,hadMusic?2500:0);$('tm').textContent='Amen';$('endStill').textContent='Done';
   const t=today();if(!done(t,'pray')&&S.active.pray){S.log[t]=S.log[t]||{};S.log[t].pray=1;save();render()}}}
-async function startStill(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume()}catch(e){}
+async function startStill(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
  const v=VERSES[Math.floor(Date.now()/864e5)%VERSES.length];$('verse').textContent=v[0];$('ref').textContent=v[1]+', World English Bible';
- total=S.mins*60000;endAt=Date.now()+total;if(S.music!==false)startMusic();else $('musicOv').textContent='Music on';$('endStill').textContent='End early';$('ov').classList.add('show');$('endStill').focus();
+ total=S.mins*60000;endAt=Date.now()+total;if(S.track)startMusic();else $('musicOv').textContent='Music on';$('endStill').textContent='End early';$('ov').classList.add('show');$('endStill').focus();
  try{wake=await navigator.wakeLock.request('screen')}catch(e){wake=null}
  tick();timer=setInterval(tick,250)}
 $('startStill').onclick=startStill;
