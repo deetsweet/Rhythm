@@ -117,7 +117,7 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
 .dlg.show{display:grid}
 .dlg>div{background:var(--grain),var(--color-card);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:var(--space-lg);max-width:380px}
 .dlg p{margin-bottom:var(--space-lg)}
-.dlg textarea{width:100%;font:500 .85rem/1.4 var(--font-body);color:var(--color-ink);background:var(--color-paper);border:1px solid var(--color-muted);border-radius:var(--radius-input,14px);padding:var(--space-sm);margin-bottom:var(--space-sm);resize:vertical}
+.dlg textarea,.dlg input{width:100%;font:500 .85rem/1.4 var(--font-body);color:var(--color-ink);background:var(--color-paper);border:1px solid var(--color-muted);border-radius:var(--radius-input,14px);padding:var(--space-sm);margin-bottom:var(--space-sm);resize:vertical}
 .dlg textarea:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
 .dlg #bkMsg{margin-bottom:var(--space-md);min-height:1.4em}
 .dlg .acts{display:flex;gap:var(--space-sm);flex-wrap:wrap;justify-content:flex-end}
@@ -246,7 +246,7 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
     </section>
 
     <p class="fine"><span id="bkNote"></span><span id="noStore"></span></p>
-    <div class="tools"><button class="link" id="backupBtn">Back up</button><button class="link" id="restoreBtn">Restore</button><button class="link" id="resetBtn">Reset everything</button></div>
+    <div class="tools"><button class="link" id="backupBtn">Back up</button><button class="link" id="restoreBtn">Restore</button><button class="link" id="reportBtn">Weekly report</button><button class="link" id="resetBtn">Reset everything</button></div>
     <div class="looks" role="group" aria-label="Look"><span class="cue">Look</span><button class="chip" data-look="hum">Paper</button><button class="chip" data-look="atelier">Linen</button><button class="chip" data-look="kiln">Ember</button></div>
   </main>
 </div>
@@ -259,6 +259,7 @@ button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;tra
 </div>
 
 <div class="dlg" id="bk" role="dialog" aria-labelledby="bkTitle"><div><p id="bkTitle"></p><textarea id="bkText" rows="6" spellcheck="false"></textarea><p id="bkMsg" class="cue"></p><div class="acts"><button class="btn" id="bkClose">Close</button><button class="btn btn--primary" id="bkGo">Restore</button></div></div></div>
+<div class="dlg" id="rp" role="dialog" aria-labelledby="rpTitle"><div><p id="rpTitle">Paste the web app link from your Rhythm weekly report script.</p><textarea id="rpUrl" rows="3" spellcheck="false" autocapitalize="off" placeholder="https://script.google.com/macros/s/.../exec"></textarea><p id="rpMsg" class="cue"></p><div class="acts"><button class="btn" id="rpClose">Close</button><button class="btn btn--primary" id="rpSave">Save</button></div></div></div>
 <div class="dlg" id="dlg"><div><p id="dlgText"></p><div class="acts"><button class="btn" id="dlgNo">Cancel</button><button class="btn btn--primary" id="dlgYes">Yes</button></div></div></div>
 
 <script>
@@ -295,7 +296,11 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storeOk
 load();
 const today=()=>ds(new Date());
 const done=(date,id)=>!!(S.log[date]&&S.log[date][id]);
-function toggle(date,id){S.log[date]=S.log[date]||{};if(S.log[date][id])delete S.log[date][id];else S.log[date][id]=1;save();render()}
+function toggle(date,id){S.log[date]=S.log[date]||{};if(S.log[date][id])delete S.log[date][id];else S.log[date][id]=1;save();render();queueSync()}
+let syncT=null;
+function sync(){if(!S.syncUrl)return;const cut=ds(addDays(new Date(),-60)),log={};for(const d in S.log)if(d>=cut)log[d]=S.log[d];
+ try{fetch(S.syncUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({active:S.active,log})}).catch(()=>{})}catch(e){}}
+function queueSync(){clearTimeout(syncT);syncT=setTimeout(sync,1500)}
 const H=id=>HABITS.find(h=>h.id===id);
 const activeList=()=>HABITS.filter(h=>S.active[h.id]);
 const queueList=()=>HABITS.filter(h=>!S.active[h.id]);
@@ -339,7 +344,7 @@ function render(){const now=new Date(),hr=now.getHours();
  if(S.track===undefined)S.track=S.music===false?'':'reflections';
  $('tracks').innerHTML=[{id:'',name:'No music'}].concat(TRACKS).map(t=>`<button class="chip${S.track===t.id?' on':''}" data-track="${t.id}" aria-pressed="${S.track===t.id}">${t.name}</button>`).join('');
  document.documentElement.dataset.look=S.look||'hum';document.querySelectorAll('.looks .chip').forEach(b=>{const on=b.dataset.look===(S.look||'hum');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
- $('bkNote').textContent=S.lastBackup?'Last backed up '+parse(S.lastBackup).toLocaleDateString('en-AU',{day:'numeric',month:'long'})+'.':'';
+ $('bkNote').textContent=(S.syncUrl?'Weekly report on. ':'')+(S.lastBackup?'Last backed up '+parse(S.lastBackup).toLocaleDateString('en-AU',{day:'numeric',month:'long'})+'.':'');
  $('noStore').textContent=storeOk?'':' Saving is blocked here.'}
 
 function tear(el,seed){let s=seed;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
@@ -357,7 +362,7 @@ $('restoreBtn').onclick=()=>openBk('restore');
 $('bkClose').onclick=()=>$('bk').classList.remove('show');
 $('bkGo').onclick=()=>{let o;try{o=JSON.parse($('bkText').value.trim())}catch(e){o=null}
  const d=o&&o.data;if(!d||typeof d!=='object'||!d.active||!d.log){$('bkMsg').textContent='That doesn’t look like a Rhythm backup. Check you copied all of it.';return}
- S=Object.assign({snooze:'',mins:10},d);S.deskAdded=1;save();render();$('bk').classList.remove('show')};
+ S=Object.assign({snooze:'',mins:10},d);S.deskAdded=1;save();render();queueSync();$('bk').classList.remove('show')};
 let dlgYes=null;
 function ask(text,yes){$('dlgText').textContent=text;dlgYes=yes;$('dlg').classList.add('show');$('dlgYes').focus()}
 $('dlgNo').onclick=()=>$('dlg').classList.remove('show');
@@ -368,10 +373,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.look){S.look=b.dataset.look;save();render();return}
  if(b.dataset.track!==undefined){S.track=b.dataset.track;save();render();return}
  if(b.dataset.min){S.mins=+b.dataset.min;save();render();return}
- if(b.dataset.start){S.active[b.dataset.start]=today();save();render();return}
+ if(b.dataset.start){S.active[b.dataset.start]=today();save();render();queueSync();return}
  if(b.dataset.act==='snooze'){S.snooze=ds(addDays(new Date(),7));save();render();return}
  if(b.dataset.act==='still'){startStill();return}
- if(b.dataset.early){const h=H(b.dataset.early);ask(`Start ${h.name.toLowerCase()} now?`,()=>{S.active[h.id]=today();save();render()});return}});
+ if(b.dataset.early){const h=H(b.dataset.early);ask(`Start ${h.name.toLowerCase()} now?`,()=>{S.active[h.id]=today();save();render();queueSync()});return}});
 $('resetBtn').onclick=()=>ask('Clear every tick and start again from today?',()=>{try{localStorage.removeItem(KEY)}catch(e){}S=null;load();save();render()});
 
 let timer=null,endAt=0,total=0,actx=null,wake=null;
@@ -408,7 +413,13 @@ async function startStill(){try{actx=actx||new (window.AudioContext||window.webk
  tick();timer=setInterval(tick,250)}
 $('startStill').onclick=startStill;
 $('endStill').onclick=()=>{clearInterval(timer);timer=null;stopMusic(1.5);$('ov').classList.remove('show');try{wake&&wake.release()}catch(e){}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();queueSync()}});
+$('reportBtn').onclick=()=>{$('rpUrl').value=S.syncUrl||'';$('rpMsg').textContent='';$('rpSave').textContent='Save';$('rp').classList.add('show');$('rpUrl').focus()};
+$('rpClose').onclick=()=>$('rp').classList.remove('show');
+$('rpSave').onclick=()=>{const u=$('rpUrl').value.trim();
+ if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(u)){$('rpMsg').textContent='That should be a script.google.com link ending in /exec.';return}
+ S.syncUrl=u||undefined;save();render();sync();$('rpMsg').textContent=u?'Saved. Your ticks will now go to the weekly report.':'Weekly report turned off.'};
+queueSync();
 render();
 }
 </script>
