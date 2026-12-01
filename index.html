@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhythm</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<meta name="apple-mobile-web-app-title" content="Rhythm">
+<meta name="description" content="A quiet daily habit tracker: one or two practices at a time, with a Be still prayer timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400&family=Hanken+Grotesk:wght@400;500&family=Bodoni+Moda:opsz,wght@6..96,500&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<script>try{const l=JSON.parse(localStorage.getItem('rhythm-v1')||'{}').look;if(l)document.documentElement.dataset.look=l}catch(e){}</script>
+<style>
+/* Hallmark · shape: app screen · genre: playful · theme: Hum (deal 1/3, seed calm-daily-habit-tracker-e0a6·0324fd6f·2026-12-01·r0) · redesign: full
+ * looks: Hum (default), Atelier and Kiln (ember), chosen at the foot of the screen, by request
+ * nav: none, one screen · signature: the morning card, each practice a card-stock button that presses down and turns pear · states: empty queue, missed yesterday, ready for the next, no storage
+ * axes: light/rounded-sans/chromatic-yellow · posture: full-palette · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V4 · weakest: P, a habit app argues little; argued it through restraint, only the active practices are pressable and the rest wait greyed */
+/* Hallmark · waive 37 · each look sets at most two font families on screen · three looks were asked for and only one look shows at a time */
+/* Hallmark · answered F4 · .btn is the theme's card-stock secondary, only .btn--primary is filled pear */
+@import url("./tokens.css");
+@import url("./base.css");
+
+body{background:var(--grain),var(--fibre),var(--color-paper);font-weight:500;font-size:17px}
+.app{max-width:560px;margin-inline:auto;padding:var(--space-xl) var(--space-md) var(--space-2xl)}
+button{cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;transition:none}
+
+.head{display:grid;gap:var(--space-xs);margin-bottom:var(--space-lg)}
+.head h1{font-size:clamp(2.1rem,8.5vw,2.9rem);max-width:none}
+.head p{color:var(--color-muted)}
+.head mark{background:color-mix(in oklab,var(--color-accent) 60%,transparent);color:inherit;padding:0 .15em;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+.card{background:var(--grain),var(--color-card);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:var(--space-md) var(--space-md) var(--space-sm);margin-bottom:var(--space-md)}
+.row{display:flex;gap:var(--space-md);align-items:center}
+.name{font-weight:600;font-size:1.2rem;line-height:1.2;letter-spacing:-.01em}
+.cue{color:var(--color-muted);font-size:.94rem;line-height:1.4;margin-top:var(--space-3xs)}
+
+.tick{--edge:5px;flex:none;width:68px;height:68px;border:0;border-radius:var(--radius-stock);display:grid;place-items:center;
+ background:var(--grain),var(--fibre),var(--color-paper-2);color:var(--color-muted);
+ box-shadow:inset 0 0 0 1px var(--color-rule),inset 0 2px 0 var(--color-fringe),0 var(--edge) 0 0 var(--color-edge);
+ transition:translate var(--dur-micro) var(--ease-snap),box-shadow var(--dur-micro) var(--ease-snap),background-color var(--dur-short) var(--ease-snap)}
+.tick svg{width:30px;height:30px;opacity:.35}
+.tick:hover{--edge:7px;translate:0 -2px}
+.tick:active{--edge:1px;translate:0 4px}
+.tick.on{background:var(--grain),var(--fibre),var(--color-accent);color:var(--color-accent-ink);
+ box-shadow:inset 0 2px 0 var(--color-fringe),0 var(--edge) 0 0 var(--color-accent-deep);transition-timing-function:var(--ease-spring)}
+.tick.on svg{opacity:1}
+
+.dots{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:var(--space-3xs);margin-top:var(--space-md)}
+.dot{width:100%;height:36px;border:0;background:none;padding:0;display:grid;place-items:center;border-radius:8px}
+.dot i{width:15px;height:15px;border-radius:50%;background:var(--color-paper-3);display:block;transition:background-color var(--dur-short) var(--ease-snap),scale var(--dur-short) var(--ease-spring)}
+.dot.on i{background:var(--color-mint-deep)}
+.dot.today i{outline:2px solid var(--color-ink);outline-offset:2px}
+.dot.pre i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--color-rule)}
+.stat{font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;align-items:center;gap:var(--space-xs);flex-wrap:wrap;color:var(--color-muted);font-size:.94rem;min-height:44px}
+.stat strong{color:var(--color-ink);font-weight:600;font-variant-numeric:tabular-nums}
+.nudge{margin:var(--space-xs) 0 var(--space-xs);font-size:.98rem}
+.nudge mark{background:color-mix(in oklab,var(--color-accent) 60%,transparent);color:inherit;padding:.05em .2em;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-xs);margin-top:var(--space-md)}
+.wk span{text-align:center;font-size:.8rem;color:var(--color-muted)}
+.wk span i{display:block;height:12px;border-radius:6px;background:var(--color-paper-3);margin-bottom:var(--space-2xs)}
+.wk span.on i{background:var(--color-mint-deep)}
+
+.link{background:none;border:0;color:var(--color-accent-2);font-weight:600;min-height:44px;padding:0 var(--space-2xs);font-size:.94rem;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}
+
+.btn{--edge:5px;border:0;border-radius:var(--radius-stock);min-height:54px;padding:0 var(--space-lg);font-weight:600;font-size:1.02rem;
+ background:var(--grain),var(--fibre),var(--color-card);color:var(--color-ink);
+ box-shadow:inset 0 0 0 1px var(--color-rule),0 var(--edge) 0 0 var(--color-edge);
+ transition:translate var(--dur-micro) var(--ease-snap),box-shadow var(--dur-micro) var(--ease-snap)}
+.btn:hover{--edge:7px;translate:0 -2px}.btn:active{--edge:1px;translate:0 4px}
+.btn:disabled,.tick:disabled{opacity:.5;cursor:not-allowed}
+.btn--primary{background:var(--grain),var(--fibre),var(--color-accent);color:var(--color-accent-ink);
+ box-shadow:0 var(--edge) 0 0 var(--color-accent-deep),2px calc(var(--edge) + 4px) 10px -3px color-mix(in oklab,var(--color-ink) 32%,transparent);transition-timing-function:var(--ease-spring)}
+
+.ready{background:var(--grain),var(--fibre),var(--color-accent-3);color:var(--color-ink)}
+.ready .cue{color:var(--color-ink-2)}
+.ready .acts{display:flex;gap:var(--space-sm);flex-wrap:wrap;margin:var(--space-md) 0 var(--space-xs)}
+
+.sheet{position:relative;margin:var(--space-xl) calc(-1*var(--space-xs)) 0;filter:var(--shadow-paper)}
+.sheet>.paper{background:var(--grain),var(--fibre),var(--color-ink);color:var(--color-paper);padding:var(--space-xl) var(--space-lg) var(--space-xl);border-radius:6px}
+.sheet h2{font-size:clamp(1.7rem,6vw,2.1rem);max-width:none}
+.sheet p{color:color-mix(in oklab,var(--color-paper) 78%,transparent);margin:var(--space-xs) 0 var(--space-lg)}
+.chips{display:flex;gap:var(--space-xs);flex-wrap:wrap;margin-bottom:var(--space-lg)}
+.chip{min-height:44px;min-width:64px;white-space:nowrap;padding:0 var(--space-sm);flex:none;border-radius:var(--radius-pill);border:1.5px solid color-mix(in oklab,var(--color-paper) 35%,transparent);background:transparent;color:var(--color-paper);font-weight:600;font-size:.94rem;transition:background-color var(--dur-micro) var(--ease-snap),color var(--dur-micro) var(--ease-snap)}
+.chip.on{background:var(--color-paper);color:var(--color-ink);border-color:var(--color-paper)}
+.sheet .chip:focus-visible,.sheet .btn:focus-visible{outline-color:var(--color-accent)}
+
+.sec{margin-top:var(--space-2xl)}
+.sec h2{font-size:1.5rem;margin-bottom:var(--space-sm)}
+.q{display:flex;gap:var(--space-sm);align-items:center;padding:var(--space-sm) 0;border-top:1px solid var(--color-rule)}
+.q:last-child{border-bottom:1px solid var(--color-rule)}
+.q .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--color-paper-3);display:grid;place-items:center;font-size:.88rem;font-weight:600;color:var(--color-muted)}
+.q .t{flex:1;color:var(--color-muted);font-size:.94rem;line-height:1.4}
+.q .t b{display:block;color:var(--color-ink);font-weight:600;font-size:1.05rem}
+.fine{color:var(--color-muted);font-size:.88rem;margin-top:var(--space-xl);line-height:1.55}
+.fine .link{color:var(--color-muted);padding:0}
+
+.ov{position:fixed;inset:0;z-index:var(--z-modal);background:var(--grain),var(--fibre),var(--color-ink);color:var(--color-paper);display:none;flex-direction:column;align-items:center;justify-content:center;padding:var(--space-lg);text-align:center}
+.ov.show{display:flex}
+.ring{width:min(68vw,270px);aspect-ratio:1;position:relative}
+.ring svg{width:100%;height:100%;rotate:-90deg}
+.ring .track{stroke:color-mix(in oklab,var(--color-paper) 14%,transparent)}
+.ring .arc{stroke:var(--color-accent)}
+.ring .tm{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;font-size:clamp(2.6rem,12vw,3.4rem);letter-spacing:var(--tracking-display);font-variant-numeric:tabular-nums}
+.verse{max-width:24ch;font-size:clamp(1.25rem,5vw,1.5rem);line-height:1.4;font-weight:500;margin:var(--space-xl) 0 var(--space-xs);text-wrap:balance}
+.ref{font-size:.9rem;color:color-mix(in oklab,var(--color-paper) 65%,transparent);margin-bottom:var(--space-xl)}
+.ov .btn{background:transparent;color:var(--color-paper);box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--color-paper) 40%,transparent)}
+.ov .btn:focus-visible{outline-color:var(--color-accent)}
+.ov .acts{display:flex;gap:var(--space-sm);flex-wrap:wrap;justify-content:center}
+.music{display:flex;align-items:center;gap:var(--space-sm);margin:calc(-1*var(--space-sm)) 0 var(--space-lg);color:color-mix(in oklab,var(--color-paper) 78%,transparent);font-size:.94rem}
+
+.dlg{position:fixed;inset:0;z-index:var(--z-modal);background:color-mix(in oklab,var(--color-ink) 45%,transparent);display:none;place-items:center;padding:var(--space-lg)}
+.dlg.show{display:grid}
+.dlg>div{background:var(--grain),var(--color-card);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:var(--space-lg);max-width:380px}
+.dlg p{margin-bottom:var(--space-lg)}
+.dlg .acts{display:flex;gap:var(--space-sm);flex-wrap:wrap;justify-content:flex-end}
+
+
+/* Look two: Atelier, by request. Sentient and Hanken from the theme; Newsreader light stands in for Sentient */
+[data-look=atelier] body{background:var(--grain),var(--color-paper);color:var(--color-ink-2);font-weight:400;line-height:1.6}
+[data-look=atelier] h1,[data-look=atelier] h2{font-weight:300;color:var(--color-ink)}
+[data-look=atelier] .head h1{font-size:clamp(2.4rem,10vw,3.3rem);line-height:1.04}
+[data-look=atelier] .head mark,[data-look=atelier] .nudge mark{background:none;padding:0;text-decoration:underline;text-decoration-color:var(--color-accent);text-underline-offset:.2em;text-decoration-thickness:1px}
+[data-look=atelier] .card{position:relative;padding:var(--space-lg) var(--space-lg) var(--space-sm);background:var(--fibre),linear-gradient(160deg,var(--card-lit),var(--color-card) 55%,var(--card-shade));box-shadow:var(--shadow-card),inset 1px 1px 0 var(--lit)}
+[data-look=atelier] .card::before{content:"";position:absolute;inset:var(--space-xs);border:1px solid var(--color-card-edge);pointer-events:none}
+[data-look=atelier] .name{font-family:var(--font-display);font-weight:400;font-size:1.35rem;letter-spacing:-.01em;color:var(--color-ink);text-shadow:0 1px 0 var(--lit)}
+[data-look=atelier] .tick{width:60px;height:60px;background:var(--color-paper-2);color:var(--color-ink);box-shadow:inset 2px 2px 3px var(--shade-press),inset -1px -1px 0 var(--lit);translate:none}
+[data-look=atelier] .tick:hover{translate:none;box-shadow:inset 2px 2px 3px var(--shade-press),inset -1px -1px 0 var(--lit),0 0 0 1px var(--color-muted)}
+[data-look=atelier] .tick:active{translate:none}
+[data-look=atelier] .tick.on{background:var(--color-ink);color:var(--color-paper);box-shadow:0 0 0 1px var(--color-ink)}
+[data-look=atelier] .dot i{width:11px;height:11px;background:transparent;box-shadow:inset 0 0 0 1px var(--color-rule)}
+[data-look=atelier] .dot.on i{background:var(--color-ink-2);box-shadow:none}
+[data-look=atelier] .dot.today i{outline:1px solid var(--color-accent);outline-offset:3px}
+[data-look=atelier] .wk span i{height:4px;border-radius:0}
+[data-look=atelier] .stat strong{font-weight:500}
+[data-look=atelier] .link{color:var(--color-ink);font-weight:400;text-decoration-color:var(--color-accent)}
+[data-look=atelier] .btn,[data-look=atelier] .btn--primary{min-height:52px;background:transparent;color:var(--color-ink);border:1px solid var(--color-ink);box-shadow:none;font-weight:500;translate:none;transition:background-color var(--dur-short) var(--ease-out),color var(--dur-short) var(--ease-out)}
+[data-look=atelier] .btn:hover,[data-look=atelier] .btn--primary:hover{background:var(--color-ink);color:var(--color-paper)}
+[data-look=atelier] .btn:active{translate:none}
+[data-look=atelier] .ready{background:var(--fibre),linear-gradient(160deg,var(--card-lit),var(--color-card) 55%,var(--card-shade))}
+[data-look=atelier] .sheet{filter:none;margin-inline:0}
+[data-look=atelier] .sheet>.paper{clip-path:none!important;background:transparent;color:var(--color-ink-2);border-top:1px solid var(--color-ink);border-radius:0;padding:var(--space-lg) 0 0}
+[data-look=atelier] .sheet h2{font-size:clamp(2rem,8vw,2.6rem)}
+[data-look=atelier] .sheet p,[data-look=atelier] .music{color:var(--color-muted)}
+[data-look=atelier] .chip{border:1px solid var(--color-rule);color:var(--color-ink);border-radius:var(--radius-pill);font-weight:500}
+[data-look=atelier] .chip.on{background:transparent;color:var(--color-ink);border-color:var(--color-ink);box-shadow:inset 0 0 0 1px var(--color-ink)}
+[data-look=atelier] .sec h2{font-size:1.9rem}
+[data-look=atelier] .q:first-of-type{border-top:1px solid var(--color-ink)}
+[data-look=atelier] .q .n{background:transparent;font-family:var(--font-display);font-size:1.1rem;font-weight:400;color:var(--color-pencil)}
+[data-look=atelier] .q .t b{font-family:var(--font-display);font-weight:400;font-size:1.2rem}
+[data-look=atelier] .ov{background:var(--grain),var(--color-paper);color:var(--color-ink)}
+[data-look=atelier] .ring .track{stroke:var(--color-rule)}
+[data-look=atelier] .ring .arc{stroke:var(--color-accent)}
+[data-look=atelier] .ring svg circle{stroke-width:2px}
+[data-look=atelier] .ring .tm{font-family:var(--font-display);font-weight:300}
+[data-look=atelier] .verse{font-family:var(--font-display);font-weight:300;font-size:clamp(1.5rem,6vw,1.9rem);line-height:1.3;max-width:22ch}
+[data-look=atelier] .ref{color:var(--color-muted)}
+[data-look=atelier] .ov .btn{color:var(--color-ink);border-color:var(--color-ink)}
+[data-look=atelier] .dlg>div{border-radius:var(--radius-card)}
+
+/* Look three: Kiln, ember colourway, by request. Bodoni Moda stands in for Boska */
+[data-look=kiln] body{background:var(--grain),var(--color-paper);color:var(--color-ink-2);font-weight:400}
+[data-look=kiln] h1,[data-look=kiln] h2{font-weight:500;color:var(--color-ink)}
+[data-look=kiln] .head h1{font-size:clamp(2.3rem,9.5vw,3.1rem);line-height:1.04}
+[data-look=kiln] .head mark,[data-look=kiln] .nudge mark{background:var(--color-paper-3);color:var(--color-ink);border-radius:6px}
+[data-look=kiln] .card{color:var(--color-ink-2);background:var(--color-paper-2);box-shadow:inset 0 0 0 1px var(--color-rule);border-radius:var(--radius-card);padding:var(--space-lg) var(--space-lg) var(--space-sm)}
+[data-look=kiln] .name{font-family:var(--font-display);font-weight:500;font-size:1.4rem;color:var(--color-ink);letter-spacing:-.01em}
+[data-look=kiln] .cue{color:var(--color-muted)}
+[data-look=kiln] .tick{border-radius:var(--radius-well);background:var(--color-paper);color:var(--color-ink);box-shadow:inset 0 0 0 1px var(--color-rule);translate:none;transition:background-color var(--dur-long) var(--ease-out)}
+[data-look=kiln] .tick:hover{translate:none;box-shadow:inset 0 0 0 1px var(--color-muted)}
+[data-look=kiln] .tick:active{translate:none}
+[data-look=kiln] .tick.on{background:var(--color-accent);color:var(--color-accent-ink);box-shadow:none}
+[data-look=kiln] .dot i{width:12px;height:12px;background:var(--color-paper-3)}
+[data-look=kiln] .dot.on i{background:var(--color-ink-2)}
+[data-look=kiln] .dot.today i{outline:2px solid var(--color-focus);outline-offset:3px}
+[data-look=kiln] .dot.pre i{background:transparent;box-shadow:inset 0 0 0 1px var(--color-rule)}
+[data-look=kiln] .wk span i{background:var(--color-paper-3)}
+[data-look=kiln] .wk span.on i{background:var(--color-ink-2)}
+[data-look=kiln] .stat strong{color:var(--color-ink);font-weight:500}
+[data-look=kiln] .link{color:var(--color-ink);font-weight:500;text-decoration-color:var(--color-muted)}
+[data-look=kiln] .btn{min-height:50px;border-radius:var(--radius-pill);background:transparent;color:var(--color-ink);box-shadow:inset 0 0 0 1px var(--color-rule);font-weight:500;translate:none}
+[data-look=kiln] .btn--primary{background:var(--color-accent);color:var(--color-accent-ink);box-shadow:none}
+[data-look=kiln] .btn:hover{translate:none;box-shadow:inset 0 0 0 1px var(--color-muted)}
+[data-look=kiln] .btn--primary:hover{box-shadow:none;background:var(--color-focus)}
+[data-look=kiln] .btn:active{translate:none}
+[data-look=kiln] .ready{background:var(--color-paper-3)}
+[data-look=kiln] .ready .cue{color:var(--color-ink-2)}
+[data-look=kiln] .sheet{filter:none;margin-inline:0}
+[data-look=kiln] .sheet>.paper{clip-path:none!important;background:var(--color-paper-2);color:var(--color-ink-2);border-radius:var(--radius-card)!important;box-shadow:inset 0 0 0 1px var(--color-rule);padding:var(--space-xl) var(--space-lg)}
+[data-look=kiln] .sheet h2{font-size:clamp(2rem,8vw,2.6rem)}
+[data-look=kiln] .sheet p,[data-look=kiln] .music{color:var(--color-muted)}
+[data-look=kiln] .chip{border:0;box-shadow:inset 0 0 0 1px var(--color-rule);color:var(--color-ink);font-weight:500}
+[data-look=kiln] .chip.on{background:var(--color-ink);color:var(--color-paper)}
+[data-look=kiln] .sec h2{font-size:1.9rem}
+[data-look=kiln] .q{border-color:var(--color-rule)}
+[data-look=kiln] .q .n{background:var(--color-paper-2);color:var(--color-muted);font-weight:500}
+[data-look=kiln] .q .t b{font-family:var(--font-display);font-weight:500;font-size:1.2rem}
+[data-look=kiln] .ov{background:var(--color-paper);color:var(--color-ink)}
+[data-look=kiln] .ring .track{stroke:var(--color-paper-3)}
+[data-look=kiln] .ring .arc{stroke:var(--color-accent)}
+[data-look=kiln] .ring .tm{font-family:var(--font-display);font-weight:500}
+[data-look=kiln] .verse{font-family:var(--font-display);font-weight:500;font-size:clamp(1.45rem,6vw,1.8rem);line-height:1.3;max-width:22ch}
+[data-look=kiln] .ref{color:var(--color-muted)}
+[data-look=kiln] .ov .btn{color:var(--color-ink);box-shadow:inset 0 0 0 1px var(--color-rule)}
+[data-look=kiln] .dlg>div{background:var(--color-paper-2);box-shadow:inset 0 0 0 1px var(--color-rule)}
+[data-look=kiln] .looks .chip{box-shadow:inset 0 0 0 1px var(--color-rule)}
+[data-look=kiln] .looks .chip.on{background:var(--color-ink);color:var(--color-paper)}
+.looks{display:flex;gap:var(--space-xs);align-items:center;flex-wrap:wrap;margin-top:var(--space-md)}
+.looks .chip{border-color:var(--color-rule);color:var(--color-ink);background:transparent}
+.looks .chip.on{background:var(--color-ink);color:var(--color-paper);border-color:var(--color-ink)}
+@media (prefers-reduced-motion:reduce){.tick,.btn,.dot i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <h1 id="greet">Good morning, Dan</h1>
+    <p><span id="date"></span>. <mark id="lead">Two things today.</mark> That’s enough.</p>
+  </header>
+
+  <main>
+    <div id="today"></div>
+    <div id="readyBox"></div>
+
+    <section class="sheet" aria-labelledby="stillTitle">
+      <div class="paper" id="stillPaper">
+        <h2 id="stillTitle">Be still</h2>
+        <p>A quiet screen, one verse, gentle music if you want it, and a soft chime when the time is up.</p>
+        <div class="chips" id="chips"></div>
+        <div class="music"><button class="chip" id="musicChip" aria-pressed="true">Music on</button><span>Turn your silent switch off to hear it.</span></div>
+        <button class="btn btn--primary" id="startStill">Start the timer</button>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="qTitle">
+      <h2 id="qTitle">Coming up</h2>
+      <div id="queue"></div>
+    </section>
+
+    <p class="fine">Tap a dot to fix a missed tick from the last fortnight. Saved in this browser on this phone only.<span id="noStore"></span><br>
+    <button class="link" id="resetBtn">Reset everything</button></p>
+    <div class="looks" role="group" aria-label="Look"><span class="cue">Look</span><button class="chip" data-look="hum">Paper</button><button class="chip" data-look="atelier">Linen</button><button class="chip" data-look="kiln">Ember</button></div>
+  </main>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-label="Be still timer">
+  <div class="ring"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54" fill="none" stroke-width="5"/><circle class="arc" id="arc" cx="60" cy="60" r="54" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg><div class="tm" id="tm">10:00</div></div>
+  <p class="verse" id="verse"></p>
+  <div class="ref" id="ref"></div>
+  <div class="acts"><button class="btn" id="musicOv">Music off</button><button class="btn" id="endStill">End early</button></div>
+</div>
+
+<div class="dlg" id="dlg"><div><p id="dlgText"></p><div class="acts"><button class="btn" id="dlgNo">Cancel</button><button class="btn btn--primary" id="dlgYes">Yes</button></div></div></div>
+
+<script>
+{
+const HABITS=[
+ {id:'cpap',name:'CPAP on all night',cue:'Mask beside the pillow. Tick it when you wake.',type:'daily'},
+ {id:'pray',name:'10 minutes with God',cue:'Before any app except Messages and Calendar.',type:'daily'},
+ {id:'desk',name:'Phone on the desk',cue:'It lives on the desk, not in your pocket or your hand.',type:'daily'},
+ {id:'eat',name:'Planned evening snack',cue:'Protein ready before your meds wear off. No grazing after.',type:'daily'},
+ {id:'gym',name:'Gym',cue:'Two booked sessions a week.',type:'weekly',target:2},
+ {id:'run',name:'Run',cue:'Start with two easy runs a week.',type:'weekly',target:2}
+];
+const VERSES=[
+ ['Be still, and know that I am God.','Psalm 46:10'],
+ ['Early in the morning, while it was still dark, he rose up and went out, and departed into a deserted place, and prayed there.','Mark 1:35'],
+ ['But he withdrew himself into the desert, and prayed.','Luke 5:16'],
+ ['You will be saved in returning and rest. Your strength will be in quietness and in confidence.','Isaiah 30:15'],
+ ['My soul rests in God alone. My salvation is from him.','Psalm 62:1'],
+ ['It is good that a man should hope and quietly wait for the salvation of Yahweh.','Lamentations 3:26'],
+ ['But you, when you pray, enter into your inner room, and having shut your door, pray to your Father who is in secret.','Matthew 6:6']
+];
+const KEY='rhythm-v1';const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const WORDS=['No','One','Two','Three','Four','Five'];
+let storeOk=true,S;
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){storeOk=false}
+ if(!S||!S.active){const t=ds(new Date());S={active:{cpap:t,pray:t,desk:t},log:{},snooze:'',mins:10,deskAdded:1}}
+ if(!S.deskAdded){S.active.desk=S.active.desk||ds(new Date());S.deskAdded=1;save()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storeOk=false}}
+load();
+const today=()=>ds(new Date());
+const done=(date,id)=>!!(S.log[date]&&S.log[date][id]);
+function toggle(date,id){S.log[date]=S.log[date]||{};if(S.log[date][id])delete S.log[date][id];else S.log[date][id]=1;save();render()}
+const H=id=>HABITS.find(h=>h.id===id);
+const activeList=()=>HABITS.filter(h=>S.active[h.id]);
+const queueList=()=>HABITS.filter(h=>!S.active[h.id]);
+function weekStart(d){const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);return x}
+function weekCount(id,ws){let c=0;for(let i=0;i<7;i++)if(done(ds(addDays(ws,i)),id))c++;return c}
+function isReady(h){const start=S.active[h.id],t=today(),age=daysBetween(start,t);
+ if(h.type==='daily'){if(age<21)return false;let c=0;for(let i=1;i<=21;i++)if(done(ds(addDays(new Date(),-i)),h.id))c++;return c>=17}
+ const ws=weekStart(new Date());for(let w=1;w<=3;w++){const s=addDays(ws,-7*w);if(ds(s)<start)return false;if(weekCount(h.id,s)<h.target)return false}return true}
+const tickSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function dailyCard(h){const t=today(),start=S.active[h.id];let dots='',hit=0,span=0;
+ for(let i=13;i>=0;i--){const d=ds(addDays(new Date(),-i)),pre=d<start,on=done(d,h.id);
+  if(!pre){span++;if(on)hit++}
+  dots+=`<button class="dot${on?' on':''}${i===0?' today':''}${pre?' pre':''}" data-d="${d}" data-h="${h.id}" aria-label="${d}${on?', done':''}"><i></i></button>`}
+ const y=ds(addDays(new Date(),-1));const missed=start<y&&!done(y,h.id)&&!done(t,h.id);
+ const statTxt=span<14?`<strong>${hit} of ${span}</strong> day${span>1?'s':''} since you started`:`<strong>${hit} of the last 14</strong> days`;
+ return `<article class="card"><div class="row"><button class="tick${done(t,h.id)?' on':''}" data-d="${t}" data-h="${h.id}" aria-pressed="${done(t,h.id)}" aria-label="${h.name}, today">${tickSvg}</button>
+ <div><div class="name">${h.name}</div><div class="cue">${h.cue}</div></div></div>
+ <div class="dots">${dots}</div>
+ ${missed?'<p class="nudge"><mark>Missed yesterday. Never miss twice.</mark> Today counts.</p>':''}
+ <div class="stat"><span>${statTxt}</span>${h.id==='pray'?'<button class="link" data-act="still">Open Be still</button>':''}</div></article>`}
+
+function weeklyCard(h){const ws=weekStart(new Date()),t=today(),n=weekCount(h.id,ws);const names=['M','T','W','T','F','S','S'];
+ let bars='';for(let i=0;i<7;i++){const d=ds(addDays(ws,i));bars+=`<span class="${done(d,h.id)?'on':''}"><i></i>${names[i]}</span>`}
+ const left=Math.max(0,h.target-n);
+ return `<article class="card"><div class="row"><button class="tick${done(t,h.id)?' on':''}" data-d="${t}" data-h="${h.id}" aria-pressed="${done(t,h.id)}" aria-label="${h.name}, today">${tickSvg}</button>
+ <div><div class="name">${h.name}</div><div class="cue">${h.cue}</div></div></div>
+ <div class="wk">${bars}</div><div class="stat"><span><strong>${n} of ${h.target}</strong> this week</span><span>${left?left+' to go':'Week done'}</span></div></article>`}
+
+function render(){const now=new Date(),hr=now.getHours();
+ $('date').textContent=now.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
+ $('greet').textContent=(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+', Dan';
+ const act=activeList();
+ $('lead').textContent=(WORDS[act.length]||act.length)+(act.length===1?' thing today.':' things today.');
+ $('today').innerHTML=act.map(h=>h.type==='daily'?dailyCard(h):weeklyCard(h)).join('');
+ const q=queueList(),next=q[0];
+ if(next&&act.length&&act.every(isReady)&&S.snooze<=today()){
+  $('readyBox').innerHTML=`<article class="card ready"><div class="name">You're ready for the next one</div><div class="cue">Everything you're working on has held at about 80% for three weeks. Add ${next.name.toLowerCase()}?</div><div class="acts"><button class="btn btn--primary" data-start="${next.id}">Add it</button><button class="btn" data-act="snooze">Not yet</button></div></article>`}
+ else $('readyBox').innerHTML='';
+ $('queue').innerHTML=q.length?q.map((h,i)=>`<div class="q"><span class="n">${i+1}</span><div class="t"><b>${h.name}</b>${h.cue}</div><button class="link" data-early="${h.id}">Start early</button></div>`).join(''):'<p class="cue">Everything is in play. Keep it steady.</p>';
+ $('chips').innerHTML=[5,10,15,20].map(m=>`<button class="chip${S.mins===m?' on':''}" data-min="${m}" aria-pressed="${S.mins===m}">${m} min</button>`).join('');
+ const mOn=S.music!==false;$('musicChip').textContent=mOn?'Music on':'Music off';$('musicChip').classList.toggle('on',mOn);$('musicChip').setAttribute('aria-pressed',mOn);
+ document.documentElement.dataset.look=S.look||'hum';document.querySelectorAll('.looks .chip').forEach(b=>{const on=b.dataset.look===(S.look||'hum');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ $('noStore').textContent=storeOk?'':' Saving is blocked here, so ticks will reset. Open the page in Safari instead.'}
+
+function tear(el,seed){let s=seed;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+ const top=[],bot=[];for(let x=0;x<=100;x+=2.5){top.push(`${x}% ${(r()*7).toFixed(1)}px`);bot.unshift(`${x}% calc(100% - ${(r()*8).toFixed(1)}px)`)}
+ el.style.clipPath=`polygon(${top.concat(bot).join(',')})`;el.style.borderRadius='0'}
+tear($('stillPaper'),41);
+
+let dlgYes=null;
+function ask(text,yes){$('dlgText').textContent=text;dlgYes=yes;$('dlg').classList.add('show');$('dlgYes').focus()}
+$('dlgNo').onclick=()=>$('dlg').classList.remove('show');
+$('dlgYes').onclick=()=>{$('dlg').classList.remove('show');if(dlgYes)dlgYes()};
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.h&&b.dataset.d){toggle(b.dataset.d,b.dataset.h);return}
+ if(b.dataset.look){S.look=b.dataset.look;save();render();return}
+ if(b.dataset.min){S.mins=+b.dataset.min;save();render();return}
+ if(b.dataset.start){S.active[b.dataset.start]=today();save();render();return}
+ if(b.dataset.act==='snooze'){S.snooze=ds(addDays(new Date(),7));save();render();return}
+ if(b.dataset.act==='still'){startStill();return}
+ if(b.dataset.early){const h=H(b.dataset.early);ask(`Start "${h.name}" now? Habits stick best one or two at a time, once the current ones feel easy.`,()=>{S.active[h.id]=today();save();render()});return}});
+$('resetBtn').onclick=()=>ask('Clear every tick and start again from today?',()=>{try{localStorage.removeItem(KEY)}catch(e){}S=null;load();save();render()});
+
+let timer=null,endAt=0,total=0,actx=null,wake=null;
+let mus=null;
+const hz=m=>440*Math.pow(2,(m-69)/12);
+const CHORDS=[[38,45,52,54,57],[35,42,49,50,54],[31,38,45,49,54],[33,40,45,50,52]];
+const BELLS=[62,64,66,69,71,74];
+function startMusic(){if(!actx||mus)return;const c=actx,t0=c.currentTime;
+ const comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;comp.connect(c.destination);
+ const master=c.createGain();master.gain.setValueAtTime(0,t0);master.gain.linearRampToValueAtTime(.9,t0+10);master.connect(comp);
+ const len=Math.floor(c.sampleRate*7),buf=c.createBuffer(2,len,c.sampleRate);
+ for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}
+ const conv=c.createConvolver();conv.buffer=buf;const wet=c.createGain();wet.gain.value=.85;const dry=c.createGain();dry.gain.value=.3;
+ const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;lp.Q.value=.5;
+ const lfo=c.createOscillator(),lfoAmt=c.createGain();lfo.frequency.value=.035;lfoAmt.gain.value=220;lfo.connect(lfoAmt).connect(lp.frequency);lfo.start();
+ lp.connect(dry).connect(master);lp.connect(conv);conv.connect(wet).connect(master);
+ const drone=c.createOscillator(),dg=c.createGain();drone.type='sine';drone.frequency.value=hz(26);dg.gain.value=.11;drone.connect(dg).connect(lp);drone.start();
+ const d2=c.createOscillator(),d2g=c.createGain();d2.type='triangle';d2.frequency.value=hz(38);d2.detune.value=3;d2g.gain.value=.04;d2.connect(d2g).connect(lp);d2.start();
+ const nlen=c.sampleRate*4,nb=c.createBuffer(1,nlen,c.sampleRate),nd=nb.getChannelData(0);let last=0;for(let i=0;i<nlen;i++){last=(last+.02*(Math.random()*2-1))/1.02;nd[i]=last*3.5}
+ const noise=c.createBufferSource();noise.buffer=nb;noise.loop=true;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=320;nf.Q.value=.6;const ng=c.createGain();ng.gain.value=.06;noise.connect(nf).connect(ng).connect(conv);noise.start();
+ mus={master,timers:[],ci:0,srcs:[lfo,drone,d2,noise]};
+ const chord=()=>{if(!mus)return;const n=c.currentTime,notes=CHORDS[mus.ci++%CHORDS.length];
+  notes.forEach((m,i)=>{const pan=c.createStereoPanner?c.createStereoPanner():null;if(pan)pan.pan.value=(i%2?1:-1)*(.15+Math.random()*.3);
+   const vg=c.createGain(),pk=i===0?.045:.024;vg.gain.setValueAtTime(0,n);vg.gain.linearRampToValueAtTime(pk,n+6);vg.gain.setValueAtTime(pk,n+11);vg.gain.linearRampToValueAtTime(0,n+19);
+   if(pan)vg.connect(pan).connect(lp);else vg.connect(lp);
+   [-7,0,7].forEach(cents=>{const o=c.createOscillator();o.type=i===0?'triangle':'sawtooth';o.frequency.value=hz(m);o.detune.value=cents+(Math.random()*4-2);o.connect(vg);o.start(n);o.stop(n+19.5)})});
+  mus.timers.push(setTimeout(chord,13000))};
+ const bell=()=>{if(!mus)return;const n=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=hz(BELLS[Math.floor(Math.random()*BELLS.length)]);
+  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.014,n+.08);g.gain.exponentialRampToValueAtTime(.0005,n+7);o.connect(g).connect(conv);o.start(n);o.stop(n+6.2);
+  mus.timers.push(setTimeout(bell,11000+Math.random()*9000))};
+ chord();mus.timers.push(setTimeout(bell,15000));
+ $('musicOv').textContent='Music off'}
+function stopMusic(fade){if(!mus)return;const m=mus;mus=null;m.timers.forEach(clearTimeout);
+ try{const n=actx.currentTime;m.master.gain.cancelScheduledValues(n);m.master.gain.setValueAtTime(m.master.gain.value,n);m.master.gain.linearRampToValueAtTime(0,n+fade)}catch(e){}
+ setTimeout(()=>{m.srcs.forEach(x=>{try{x.stop()}catch(e){}});try{m.master.disconnect()}catch(e){}},fade*1000+500);$('musicOv').textContent='Music on'}
+$('musicChip').onclick=()=>{S.music=S.music===false;save();render()};
+$('musicOv').onclick=()=>{if(mus)stopMusic(1.5);else startMusic()};
+
+function chime(){if(!actx)return;try{[523.25,659.25,783.99].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;const t0=actx.currentTime+i*.35;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.25,t0+.05);g.gain.exponentialRampToValueAtTime(.001,t0+3);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+3.2)})}catch(e){}}
+function tick(){const left=Math.max(0,endAt-Date.now());const s=Math.ceil(left/1000);
+ $('tm').textContent=Math.floor(s/60)+':'+pad(s%60);$('arc').setAttribute('stroke-dashoffset',(339.3*(1-left/total)).toFixed(1));
+ if(left<=0){clearInterval(timer);timer=null;stopMusic(4);chime();$('tm').textContent='Amen';$('endStill').textContent='Done';
+  const t=today();if(!done(t,'pray')&&S.active.pray){S.log[t]=S.log[t]||{};S.log[t].pray=1;save();render()}}}
+async function startStill(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume()}catch(e){}
+ const v=VERSES[Math.floor(Date.now()/864e5)%VERSES.length];$('verse').textContent=v[0];$('ref').textContent=v[1]+', World English Bible';
+ total=S.mins*60000;endAt=Date.now()+total;if(S.music!==false)startMusic();else $('musicOv').textContent='Music on';$('endStill').textContent='End early';$('ov').classList.add('show');$('endStill').focus();
+ try{wake=await navigator.wakeLock.request('screen')}catch(e){wake=null}
+ tick();timer=setInterval(tick,250)}
+$('startStill').onclick=startStill;
+$('endStill').onclick=()=>{clearInterval(timer);timer=null;stopMusic(1.5);$('ov').classList.remove('show');try{wake&&wake.release()}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+render();
+}
+</script>
+</body>
+</html>
